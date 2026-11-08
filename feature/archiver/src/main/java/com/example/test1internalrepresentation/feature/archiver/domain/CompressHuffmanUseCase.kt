@@ -3,6 +3,7 @@ package com.example.test1internalrepresentation.feature.archiver.domain
 import com.example.test1internalrepresentation.core.domain.util.BitOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.io.File
 import java.nio.charset.StandardCharsets
 import java.util.PriorityQueue
 
@@ -16,11 +17,16 @@ class CompressHuffmanUseCase {
     private data class Node(
         val byteVal: Byte? = null,
         val freq: Int,
+        val minByte: Int,
         val left: Node? = null,
         val right: Node? = null
     ) : Comparable<Node> {
         val isLeaf: Boolean get() = left == null && right == null
-        override fun compareTo(other: Node): Int = this.freq.compareTo(other.freq)
+
+        override fun compareTo(other: Node): Int {
+            val freqCmp = this.freq.compareTo(other.freq)
+            return if (freqCmp != 0) freqCmp else this.minByte.compareTo(other.minByte)
+        }
     }
 
     /**
@@ -30,16 +36,31 @@ class CompressHuffmanUseCase {
      * @param fileName Исходное имя файла с расширением.
      */
     operator fun invoke(inputBytes: ByteArray, fileName: String = "data.bin"): CompressionReport {
+        val cleanFileName = File(fileName).name.ifEmpty { "data.bin" }
+        val nameBytes = cleanFileName.toByteArray(StandardCharsets.UTF_8)
+        require(nameBytes.size <= 65535) { "Имя файла слишком длинное для сохранения в заголовке" }
+
         if (inputBytes.isEmpty()) {
+            val byteStream = ByteArrayOutputStream()
+            val dataOut = DataOutputStream(byteStream)
+            dataOut.writeByte('H'.code)
+            dataOut.writeByte('F'.code)
+            dataOut.writeShort(nameBytes.size)
+            dataOut.write(nameBytes)
+            dataOut.writeInt(0)
+            dataOut.writeInt(0)
+            dataOut.flush()
+
+            val compressed = byteStream.toByteArray()
             return CompressionReport(
-                originalFileName = fileName,
+                originalFileName = cleanFileName,
                 originalSizeBytes = 0,
-                compressedSizeBytes = 0,
-                headerSizeBytes = 0,
+                compressedSizeBytes = compressed.size.toLong(),
+                headerSizeBytes = compressed.size,
                 compressionRatio = 1.0,
                 spaceSavingPercent = 0.0,
-                compressedData = ByteArray(0),
-                sampleHex = "",
+                compressedData = compressed,
+                sampleHex = compressed.take(32).joinToString(" ") { "%02X".format(it) },
                 codesMap = emptyMap()
             )
         }
@@ -51,12 +72,25 @@ class CompressHuffmanUseCase {
 
         val pq = PriorityQueue<Node>()
         for ((byteVal, freq) in frequencies) {
-            pq.add(Node(byteVal = byteVal, freq = freq))
+            pq.add(
+                Node(
+                    byteVal = byteVal,
+                    freq = freq,
+                    minByte = byteVal.toInt() and 0xFF
+                )
+            )
         }
 
         if (pq.size == 1) {
             val single = pq.poll()!!
-            pq.add(Node(freq = single.freq, left = single, right = null))
+            pq.add(
+                Node(
+                    freq = single.freq,
+                    minByte = single.minByte,
+                    left = single,
+                    right = null
+                )
+            )
         }
 
         while (pq.size > 1) {
@@ -64,6 +98,7 @@ class CompressHuffmanUseCase {
             val right = pq.poll()!!
             val parent = Node(
                 freq = left.freq + right.freq,
+                minByte = minOf(left.minByte, right.minByte),
                 left = left,
                 right = right
             )
@@ -80,14 +115,14 @@ class CompressHuffmanUseCase {
         dataOut.writeByte('H'.code)
         dataOut.writeByte('F'.code)
 
-        val nameBytes = fileName.toByteArray(StandardCharsets.UTF_8)
         dataOut.writeShort(nameBytes.size)
         dataOut.write(nameBytes)
 
         dataOut.writeInt(inputBytes.size)
         dataOut.writeInt(frequencies.size)
 
-        for ((byteVal, freq) in frequencies) {
+        val sortedFrequencies = frequencies.entries.sortedBy { it.key.toInt() and 0xFF }
+        for ((byteVal, freq) in sortedFrequencies) {
             dataOut.writeByte(byteVal.toInt())
             when {
                 freq <= 255 -> {
@@ -107,12 +142,13 @@ class CompressHuffmanUseCase {
         dataOut.flush()
         val headerSize = byteStream.size()
 
-        val bitOut = BitOutputStream(byteStream)
-        for (b in inputBytes) {
-            val code = codes[b] ?: error("Код Хаффмана для байта $b не найден")
-            bitOut.writeBits(code)
+        BitOutputStream(byteStream).use { bitOut ->
+            for (b in inputBytes) {
+                val code = codes[b] ?: error("Код Хаффмана для байта $b не найден")
+                bitOut.writeBits(code)
+            }
+            bitOut.flushBits()
         }
-        bitOut.flushBits()
 
         val compressedData = byteStream.toByteArray()
         val origSize = inputBytes.size.toLong()
@@ -124,7 +160,7 @@ class CompressHuffmanUseCase {
         val sampleHex = compressedData.take(32).joinToString(" ") { "%02X".format(it) }
 
         return CompressionReport(
-            originalFileName = fileName,
+            originalFileName = cleanFileName,
             originalSizeBytes = origSize,
             compressedSizeBytes = compSize,
             headerSizeBytes = headerSize,

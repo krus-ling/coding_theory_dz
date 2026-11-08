@@ -119,7 +119,7 @@ fun ResultsScreen(
 
             itemsIndexed(
                 items = analysis.shannonFano.codes,
-                key = { _, item -> item.symbol }
+                key = { index, item -> "${item.symbol}_$index" }
             ) { index, item ->
                 val hufCode = hufMap[item.symbol]?.code ?: ""
                 TableRow(

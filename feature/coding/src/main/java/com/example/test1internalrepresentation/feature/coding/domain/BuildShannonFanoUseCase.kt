@@ -9,6 +9,11 @@ import kotlin.math.abs
  */
 class BuildShannonFanoUseCase {
 
+    private data class IndexedSymbol(
+        val originalIndex: Int,
+        val item: SymbolProbability
+    )
+
     /**
      * Строит кодовые слова методом Шеннона — Фано.
      *
@@ -18,42 +23,44 @@ class BuildShannonFanoUseCase {
     fun execute(symbols: List<SymbolProbability>): List<CodeWord> {
         if (symbols.isEmpty()) return emptyList()
 
-        val sorted = symbols.sortedByDescending { it.probability }
-        val codeMap = HashMap<String, String>()
+        val indexed = symbols.mapIndexed { index, sp -> IndexedSymbol(index, sp) }
+        val sorted = indexed.sortedByDescending { it.item.probability }
+        val codeMap = HashMap<Int, String>()
 
         buildCodes(sorted, "", codeMap)
 
-        return sorted.map { sp ->
+        return sorted.map { elem ->
             CodeWord(
-                symbol = sp.symbol,
-                probability = sp.probability,
-                code = codeMap[sp.symbol] ?: ""
+                symbol = elem.item.symbol,
+                probability = elem.item.probability,
+                code = codeMap[elem.originalIndex] ?: ""
             )
         }
     }
 
     private fun buildCodes(
-        list: List<SymbolProbability>,
+        list: List<IndexedSymbol>,
         prefix: String,
-        outMap: MutableMap<String, String>
+        outMap: MutableMap<Int, String>
     ) {
         if (list.size == 1) {
             val item = list.first()
-            outMap[item.symbol] = if (prefix.isEmpty()) "0" else prefix
+            outMap[item.originalIndex] = if (prefix.isEmpty()) "0" else prefix
             return
         }
 
         var total = 0.0
-        for (item in list) {
-            total += item.probability
+        for (elem in list) {
+            total += elem.item.probability
         }
 
         var halfSum = 0.0
         var splitIndex = 0
         var minDiff = Double.MAX_VALUE
 
-        for (i in list.indices) {
-            halfSum += list[i].probability
+        // Loop strictly up to list.size - 2 so both group0 and group1 are guaranteed non-empty
+        for (i in 0 until list.size - 1) {
+            halfSum += list[i].item.probability
             val rest = total - halfSum
             val diff = abs(halfSum - rest)
             if (diff < minDiff) {
@@ -62,10 +69,12 @@ class BuildShannonFanoUseCase {
             }
         }
 
+        splitIndex = splitIndex.coerceIn(0, list.size - 2)
+
         val group0 = list.subList(0, splitIndex + 1)
         val group1 = list.subList(splitIndex + 1, list.size)
 
-        if (group0.isNotEmpty()) buildCodes(group0, prefix + "0", outMap)
-        if (group1.isNotEmpty()) buildCodes(group1, prefix + "1", outMap)
+        buildCodes(group0, prefix + "0", outMap)
+        buildCodes(group1, prefix + "1", outMap)
     }
 }

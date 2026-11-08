@@ -10,13 +10,19 @@ import java.util.PriorityQueue
 class BuildHuffmanUseCase {
 
     private data class Node(
+        val originalIndex: Int? = null,
         val symbol: String? = null,
         val probability: Double,
+        val minIndex: Int,
         val left: Node? = null,
         val right: Node? = null
     ) : Comparable<Node> {
         val isLeaf: Boolean get() = left == null && right == null
-        override fun compareTo(other: Node): Int = this.probability.compareTo(other.probability)
+
+        override fun compareTo(other: Node): Int {
+            val pCmp = this.probability.compareTo(other.probability)
+            return if (pCmp != 0) pCmp else this.minIndex.compareTo(other.minIndex)
+        }
     }
 
     /**
@@ -28,16 +34,31 @@ class BuildHuffmanUseCase {
     fun execute(symbols: List<SymbolProbability>): List<CodeWord> {
         if (symbols.isEmpty()) return emptyList()
 
-        val sorted = symbols.sortedByDescending { it.probability }
+        val sorted = symbols.mapIndexed { index, sp -> index to sp }
+            .sortedByDescending { it.second.probability }
 
         val pq = PriorityQueue<Node>()
-        for (sp in sorted) {
-            pq.add(Node(symbol = sp.symbol, probability = sp.probability))
+        for ((index, sp) in sorted) {
+            pq.add(
+                Node(
+                    originalIndex = index,
+                    symbol = sp.symbol,
+                    probability = sp.probability,
+                    minIndex = index
+                )
+            )
         }
 
         if (pq.size == 1) {
             val single = pq.poll()!!
-            pq.add(Node(probability = single.probability, left = single, right = null))
+            pq.add(
+                Node(
+                    probability = single.probability,
+                    minIndex = single.minIndex,
+                    left = single,
+                    right = null
+                )
+            )
         }
 
         while (pq.size > 1) {
@@ -45,6 +66,7 @@ class BuildHuffmanUseCase {
             val right = pq.poll()!!
             val parent = Node(
                 probability = left.probability + right.probability,
+                minIndex = minOf(left.minIndex, right.minIndex),
                 left = left,
                 right = right
             )
@@ -52,22 +74,22 @@ class BuildHuffmanUseCase {
         }
 
         val root = pq.peek()
-        val codeMap = HashMap<String, String>()
+        val codeMap = HashMap<Int, String>()
         buildCodes(root, "", codeMap)
 
-        return sorted.map { sp ->
+        return sorted.map { (index, sp) ->
             CodeWord(
                 symbol = sp.symbol,
                 probability = sp.probability,
-                code = codeMap[sp.symbol] ?: ""
+                code = codeMap[index] ?: ""
             )
         }
     }
 
-    private fun buildCodes(node: Node?, prefix: String, outMap: MutableMap<String, String>) {
+    private fun buildCodes(node: Node?, prefix: String, outMap: MutableMap<Int, String>) {
         if (node == null) return
-        if (node.isLeaf && node.symbol != null) {
-            outMap[node.symbol] = if (prefix.isEmpty()) "0" else prefix
+        if (node.isLeaf && node.originalIndex != null) {
+            outMap[node.originalIndex] = if (prefix.isEmpty()) "0" else prefix
             return
         }
         buildCodes(node.left, prefix + "0", outMap)

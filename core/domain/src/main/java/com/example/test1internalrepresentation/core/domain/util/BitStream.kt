@@ -37,6 +37,7 @@ class BitOutputStream(private val output: OutputStream) : AutoCloseable {
             when (ch) {
                 '0' -> writeBit(0)
                 '1' -> writeBit(1)
+                else -> throw IllegalArgumentException("Недопустимый символ в двоичной строке: '$ch'")
             }
         }
     }

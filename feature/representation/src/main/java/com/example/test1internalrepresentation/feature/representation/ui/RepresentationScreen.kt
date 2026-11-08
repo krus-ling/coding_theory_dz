@@ -35,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -140,10 +139,11 @@ fun Task1Screen(
 
     LaunchedEffect(isVerificationExpanded) {
         if (isVerificationExpanded) {
-            snapshotFlow { scrollState.maxValue }
-                .collect { maxVal ->
-                    scrollState.scrollTo(maxVal)
-                }
+            delay(150.milliseconds)
+            scrollState.animateScrollTo(
+                value = scrollState.maxValue,
+                animationSpec = tween(durationMillis = 300)
+            )
         }
     }
 

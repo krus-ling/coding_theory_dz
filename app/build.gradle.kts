@@ -20,9 +20,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file("release.jks")
-            storePassword = "coding123456"
-            keyAlias = "coding_theory_key"
-            keyPassword = "coding123456"
+            storePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: "coding123456"
+            keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "coding_theory_key"
+            keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "coding123456"
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true

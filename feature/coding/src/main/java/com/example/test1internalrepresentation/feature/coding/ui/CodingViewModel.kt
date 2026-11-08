@@ -133,6 +133,13 @@ class CodingViewModel(
         }
 
         val probs = symbols.map { it.probability }
+
+        val hasInvalid = probs.any { !it.isFinite() || it <= 0.0 || it > 1.0 }
+        if (hasInvalid) {
+            _uiState.update { it.copy(errorMessage = "Вероятности должны быть положительными числами в диапазоне (0, 1]") }
+            return
+        }
+
         val sum = probs.sum()
         if (abs(sum - 1.0) > 0.05) {
             val formattedSum = String.format(Locale.US, "%.3f", sum)
@@ -177,7 +184,9 @@ class CodingViewModel(
         val parts = raw.split(',', ' ', ';').filter { it.isNotBlank() }
         return parts.mapIndexedNotNull { index, s ->
             s.toDoubleOrNull()?.let { prob ->
-                SymbolProbability(symbol = "x${index + 1}", probability = prob)
+                if (prob.isFinite() && prob > 0.0 && prob <= 1.0) {
+                    SymbolProbability(symbol = "x${index + 1}", probability = prob)
+                } else null
             }
         }
     }

@@ -8,8 +8,6 @@ import kotlin.math.abs
  */
 class CalculateNumberRepresentationUseCase {
 
-    private val superscripts = listOf("⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸")
-
     /**
      * Выполняет двоичное сложение двух целых десятичных чисел A и B.
      *
@@ -18,8 +16,12 @@ class CalculateNumberRepresentationUseCase {
      * @return Объект [Task1Result] с двоичной суммой, пошаговым решением и проверкой.
      */
     fun execute(a: Int, b: Int): Task1Result {
-        val sum = a + b
-        val maxValue = maxOf(abs(a), abs(b), abs(sum))
+        val aLong = a.toLong()
+        val bLong = b.toLong()
+        val sumLong = aLong + bLong
+        val sum = sumLong.toInt()
+
+        val maxValue = maxOf(abs(aLong), abs(bLong), abs(sumLong))
         val minBitsNeeded = maxValue.toString(2).length + 1
 
         val targetBits = when {
@@ -30,7 +32,7 @@ class CalculateNumberRepresentationUseCase {
             else -> 32
         }
 
-        val paddedA = padToBitsCount(toBinaryMagnitude(a), targetBits)
+        val paddedA = padToBitsCount(toBinaryMagnitude(aLong), targetBits)
         val binA = if (a < 0) {
             val inverted = invertBits(paddedA)
             addOneInBinary(inverted, targetBits)
@@ -38,7 +40,7 @@ class CalculateNumberRepresentationUseCase {
             paddedA
         }
 
-        val paddedB = padToBitsCount(toBinaryMagnitude(b), targetBits)
+        val paddedB = padToBitsCount(toBinaryMagnitude(bLong), targetBits)
         val binB = if (b < 0) {
             val inverted = invertBits(paddedB)
             addOneInBinary(inverted, targetBits)
@@ -53,14 +55,14 @@ class CalculateNumberRepresentationUseCase {
             add("В десятичной: $a₁₀ + $b₁₀ = $sum₁₀")
             add("Выбранная разрядная сетка: $targetBits бит\n")
 
-            add("1. Переводим |$a| в двоичную систему: ${toBinaryMagnitude(a)}₂")
+            add("1. Переводим |$a| в двоичную систему: ${toBinaryMagnitude(aLong)}₂")
             add("2. Представляем в $targetBits-битной сетке: $paddedA")
             if (a < 0) {
                 val invertedA = invertBits(paddedA)
                 add("3. Обратный ход и +1: $invertedA + 1 = $binA₂")
             }
 
-            add("\n4. Переводим |$b| в двоичную систему: ${toBinaryMagnitude(b)}₂")
+            add("\n4. Переводим |$b| в двоичную систему: ${toBinaryMagnitude(bLong)}₂")
             add("5. Представляем в $targetBits-битной сетке: $paddedB")
             if (b < 0) {
                 val invertedB = invertBits(paddedB)
@@ -74,7 +76,7 @@ class CalculateNumberRepresentationUseCase {
             add("  $resultBin₂ ($sum)")
         }
 
-        val verificationList = generateVerificationStep(resultBin, sum)
+        val verificationList = generateVerificationStep(resultBin, sumLong)
 
         return Task1Result(
             decimalResult = sum,
@@ -84,13 +86,15 @@ class CalculateNumberRepresentationUseCase {
         )
     }
 
-    private fun generateVerificationStep(resultBin: String, expectedDecimal: Int): List<String> = buildList {
+    private fun generateVerificationStep(resultBin: String, expectedDecimal: Long): List<String> = buildList {
         val isNegative = resultBin.startsWith("1")
         val targetBits = resultBin.length
 
         if (!isNegative) {
+            val positiveVal = resultBin.toLong(2)
             add("1. Проверка: старший бит 0, число положительное.")
-            add("Результат: ${resultBin.toInt(2)}₁₀")
+            add("Результат: ${positiveVal}₁₀")
+            add(if (positiveVal == expectedDecimal) "Все сходится ✔" else "Ошибка в расчетах ❌")
             return@buildList
         }
 
@@ -104,17 +108,17 @@ class CalculateNumberRepresentationUseCase {
 
         val powersExpansion = magnitudeBin.mapIndexed { index, bit ->
             val power = targetBits - 1 - index
-            val powerStr = if (power < superscripts.size) superscripts[power] else "^$power"
+            val powerStr = formatSuperscript(power)
             "$bit⋅2$powerStr"
         }.joinToString(" + ")
 
         val nonZeroTerms = magnitudeBin.mapIndexedNotNull { index, bit ->
             if (bit == '1') {
-                1 shl (targetBits - 1 - index)
+                1L shl (targetBits - 1 - index)
             } else null
         }
 
-        val calculatedMagnitude = magnitudeBin.toInt(2)
+        val calculatedMagnitude = magnitudeBin.toLong(2)
 
         add("\n2. Перевод модуля в десятичную систему:")
         add("$magnitudeBin₂ = $powersExpansion")
@@ -126,12 +130,20 @@ class CalculateNumberRepresentationUseCase {
         add(if (-calculatedMagnitude == expectedDecimal) "Все сходится ✔" else "Ошибка в расчетах ❌")
     }
 
-    private fun toBinaryMagnitude(a: Int): String {
+    private fun formatSuperscript(power: Int): String {
+        val superscriptDigits = mapOf(
+            '0' to "⁰", '1' to "¹", '2' to "²", '3' to "³", '4' to "⁴",
+            '5' to "⁵", '6' to "⁶", '7' to "⁷", '8' to "⁸", '9' to "⁹"
+        )
+        return power.toString().map { superscriptDigits[it] ?: it.toString() }.joinToString("")
+    }
+
+    private fun toBinaryMagnitude(a: Long): String {
         return abs(a).toString(2)
     }
 
     private fun padToBitsCount(digit: String, targetBits: Int): String {
-        return digit.padStart(targetBits, '0')
+        return digit.takeLast(targetBits).padStart(targetBits, '0')
     }
 
     private fun invertBits(digit: String): String {
@@ -141,8 +153,10 @@ class CalculateNumberRepresentationUseCase {
     }
 
     private fun addOneInBinary(digit: String, targetBits: Int): String {
-        return (digit.toInt(2) + 1)
+        val incremented = digit.toLong(2) + 1L
+        return incremented
             .toString(2)
+            .takeLast(targetBits)
             .padStart(targetBits, '0')
     }
 

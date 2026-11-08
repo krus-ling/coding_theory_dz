@@ -65,7 +65,7 @@ fun RootScreen() {
                         onCustomProbChanged = { codingViewModel.onCustomProbabilitiesChanged(it) },
                         onCalculateClick = {
                             codingViewModel.calculate()
-                            if (codingState.errorMessage == null) {
+                            if (codingViewModel.uiState.value.errorMessage == null && codingViewModel.uiState.value.analysisResult != null) {
                                 isShowingResults = true
                             }
                         },

@@ -121,10 +121,14 @@ fun InputAndPresetsSection(
             ) {
                 OutlinedTextField(
                     value = inputA,
-                    onValueChange = onInputAChange,
+                    onValueChange = { newVal ->
+                        if (newVal.isEmpty() || newVal == "-" || newVal.toIntOrNull() != null) {
+                            onInputAChange(newVal)
+                        }
+                    },
                     label = { Text(stringResource(RepR.string.rep_operand_a)) },
                     leadingIcon = { Icon(Icons.Default.Numbers, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -135,10 +139,14 @@ fun InputAndPresetsSection(
 
                 OutlinedTextField(
                     value = inputB,
-                    onValueChange = onInputBChange,
+                    onValueChange = { newVal ->
+                        if (newVal.isEmpty() || newVal == "-" || newVal.toIntOrNull() != null) {
+                            onInputBChange(newVal)
+                        }
+                    },
                     label = { Text(stringResource(RepR.string.rep_operand_b)) },
                     leadingIcon = { Icon(Icons.Default.Numbers, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,

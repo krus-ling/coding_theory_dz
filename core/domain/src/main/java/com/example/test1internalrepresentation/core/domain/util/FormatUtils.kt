@@ -62,7 +62,7 @@ object FormatUtils {
             13 -> "'\\r' (Возврат)"
             9 -> "'\\t' (Табуляция)"
             in 33..126 -> "'${intVal.toChar()}'"
-            else -> "0x%02X".format(byteVal)
+            else -> "0x%02X".format(intVal)
         }
     }
 }
