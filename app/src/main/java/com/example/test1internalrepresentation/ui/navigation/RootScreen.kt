@@ -3,10 +3,11 @@ package com.example.test1internalrepresentation.ui.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,30 +48,33 @@ fun RootScreen() {
     AdaptiveContainer {
         NavDisplay(
             backStack = backStack,
-            modifier = Modifier.edgeSwipeBack(
-                enabled = backStack.size > 1,
-                onBack = { navigateBack() }
-            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .edgeSwipeBack(
+                    enabled = backStack.size > 1,
+                    onBack = { navigateBack() }
+                ),
             onBack = { navigateBack() },
             transitionSpec = {
-                (slideIntoContainer(
+                slideIntoContainer(
                     towards = AnimatedContentTransitionScope.SlideDirection.Start,
                     animationSpec = tween(durationMillis = TRANSITION_DURATION, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(TRANSITION_DURATION))) togetherWith
-                (slideOutOfContainer(
+                ) togetherWith
+                slideOutOfContainer(
                     towards = AnimatedContentTransitionScope.SlideDirection.Start,
                     animationSpec = tween(durationMillis = TRANSITION_DURATION, easing = FastOutSlowInEasing)
-                ) + fadeOut(animationSpec = tween(TRANSITION_DURATION)))
+                )
             },
             popTransitionSpec = {
-                (slideIntoContainer(
+                slideIntoContainer(
                     towards = AnimatedContentTransitionScope.SlideDirection.End,
                     animationSpec = tween(durationMillis = TRANSITION_DURATION, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(TRANSITION_DURATION))) togetherWith
-                (slideOutOfContainer(
+                ) togetherWith
+                slideOutOfContainer(
                     towards = AnimatedContentTransitionScope.SlideDirection.End,
                     animationSpec = tween(durationMillis = TRANSITION_DURATION, easing = FastOutSlowInEasing)
-                ) + fadeOut(animationSpec = tween(TRANSITION_DURATION)))
+                )
             },
             entryProvider = entryProvider {
                 entry<Screen.Home> {
@@ -106,14 +110,11 @@ fun RootScreen() {
                 }
 
                 entry<Screen.CodingResults> {
-                    val analysis = codingState.analysisResult
-                    if (analysis != null) {
+                    codingState.analysisResult?.let { analysis ->
                         ResultsScreen(
                             analysis = analysis,
                             onBackClick = { navigateBack() }
                         )
-                    } else {
-                        navigateBack()
                     }
                 }
 

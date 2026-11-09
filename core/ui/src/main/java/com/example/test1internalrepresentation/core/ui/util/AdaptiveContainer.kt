@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,6 +15,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Адаптивный контейнер, центрирующий контент на планшетах и широких экранах (ограничивая максимальную ширину),
  * сохраняя полноэкранный вид на стандартных смартфонах.
+ * Заполняет все фоновое пространство цветом [MaterialTheme.colorScheme.background].
  */
 @Composable
 fun AdaptiveContainer(
@@ -20,16 +23,21 @@ fun AdaptiveContainer(
     maxWidth: Dp = 720.dp,
     content: @Composable () -> Unit
 ) {
-    Box(
+    Surface(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
+        color = MaterialTheme.colorScheme.background
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = maxWidth)
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            content()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = maxWidth)
+            ) {
+                content()
+            }
         }
     }
 }
