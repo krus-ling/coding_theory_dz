@@ -5,10 +5,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,10 +35,25 @@ import com.example.test1internalrepresentation.core.domain.util.FormatUtils
 @Composable
 fun HuffmanCodesTableCard(codesMap: Map<Byte, String>) {
     var showAll by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+
     val sortedCodes = remember(codesMap) {
         codesMap.entries.sortedBy { it.value.length }
     }
-    val displayedCodes = if (showAll) sortedCodes else sortedCodes.take(8)
+
+    val filteredCodes = remember(sortedCodes, searchQuery) {
+        if (searchQuery.isBlank()) {
+            sortedCodes
+        } else {
+            val q = searchQuery.trim().lowercase()
+            sortedCodes.filter { entry ->
+                val label = FormatUtils.formatByteLabel(entry.key).lowercase()
+                label.contains(q) || entry.value.contains(q)
+            }
+        }
+    }
+
+    val displayedCodes = if (showAll || searchQuery.isNotBlank()) filteredCodes else filteredCodes.take(8)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -52,6 +75,33 @@ fun HuffmanCodesTableCard(codesMap: Map<Byte, String>) {
                     "Сортировка по длине",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (codesMap.size > 8) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Поиск байта или битового кода...") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Очистить",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
@@ -103,7 +153,7 @@ fun HuffmanCodesTableCard(codesMap: Map<Byte, String>) {
                 }
             }
 
-            if (codesMap.size > 8) {
+            if (codesMap.size > 8 && searchQuery.isBlank()) {
                 TextButton(
                     onClick = { showAll = !showAll },
                     modifier = Modifier.fillMaxWidth()

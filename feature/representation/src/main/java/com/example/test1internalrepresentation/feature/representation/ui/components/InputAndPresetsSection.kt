@@ -1,11 +1,13 @@
 package com.example.test1internalrepresentation.feature.representation.ui.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -15,6 +17,8 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.test1internalrepresentation.core.ui.R as CoreUiR
 import com.example.test1internalrepresentation.feature.representation.R as RepR
@@ -63,6 +68,14 @@ fun InputAndPresetsSection(
     onSelectPreset: (PresetPair) -> Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
+
+    fun toggleSign(value: String): String {
+        return when {
+            value.startsWith("-") -> value.removePrefix("-")
+            value.isNotEmpty() -> "-$value"
+            else -> "-"
+        }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -115,6 +128,34 @@ fun InputAndPresetsSection(
                 }
             }
 
+            // Быстрые пресеты в один клик
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PRESETS.forEach { preset ->
+                    val isSelected = inputA == preset.a.toString() && inputB == preset.b.toString()
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onSelectPreset(preset) },
+                        label = {
+                            Text(
+                                text = preset.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -128,7 +169,35 @@ fun InputAndPresetsSection(
                     },
                     label = { Text(stringResource(RepR.string.rep_operand_a)) },
                     leadingIcon = { Icon(Icons.Default.Numbers, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                    trailingIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { onInputAChange(toggleSign(inputA)) },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Text(
+                                    text = "±",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (inputA.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { onInputAChange("") },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Очистить",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -146,7 +215,35 @@ fun InputAndPresetsSection(
                     },
                     label = { Text(stringResource(RepR.string.rep_operand_b)) },
                     leadingIcon = { Icon(Icons.Default.Numbers, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                    trailingIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { onInputBChange(toggleSign(inputB)) },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Text(
+                                    text = "±",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (inputB.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { onInputBChange("") },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Очистить",
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,

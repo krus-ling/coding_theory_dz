@@ -56,6 +56,9 @@ fun TableRow(index: Int, symbol: String, prob: String, sfCode: String, hufCode: 
         MaterialTheme.colorScheme.surfaceContainerLow
     }
 
+    val sfShorter = sfCode.isNotEmpty() && hufCode.isNotEmpty() && sfCode.length < hufCode.length
+    val hufShorter = sfCode.isNotEmpty() && hufCode.isNotEmpty() && hufCode.length < sfCode.length
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = backgroundColor
@@ -80,11 +83,13 @@ fun TableRow(index: Int, symbol: String, prob: String, sfCode: String, hufCode: 
 
             CodeBadge(
                 code = sfCode,
+                isBetter = sfShorter,
                 modifier = Modifier.weight(1.65f)
             )
 
             CodeBadge(
                 code = hufCode,
+                isBetter = hufShorter,
                 modifier = Modifier.weight(1.65f)
             )
         }
@@ -92,11 +97,21 @@ fun TableRow(index: Int, symbol: String, prob: String, sfCode: String, hufCode: 
 }
 
 @Composable
-private fun CodeBadge(code: String, modifier: Modifier = Modifier) {
+private fun CodeBadge(
+    code: String,
+    isBetter: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isBetter) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+
     Surface(
         modifier = modifier.padding(end = 4.dp),
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest
+        color = containerColor
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
@@ -110,12 +125,13 @@ private fun CodeBadge(code: String, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
-                color = MaterialTheme.colorScheme.onSurface
+                color = if (isBetter) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "l = ${code.length}",
+                text = if (isBetter) "l = ${code.length} ★" else "l = ${code.length}",
                 fontSize = 9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                fontWeight = if (isBetter) FontWeight.Bold else FontWeight.Normal,
+                color = if (isBetter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
