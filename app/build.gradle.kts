@@ -54,6 +54,9 @@ dependencies {
     implementation(project(":feature:representation"))
     implementation(project(":feature:coding"))
     implementation(project(":feature:archiver"))
+    implementation(project(":feature:channel_coding"))
+    implementation(project(":feature:crypto"))
+    implementation(project(":feature:barcodes"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

@@ -24,4 +24,13 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object Lab2Compressor : Screen
+
+    @Serializable
+    data object ChannelCoding : Screen
+
+    @Serializable
+    data object CryptoPrng : Screen
+
+    @Serializable
+    data object Barcodes : Screen
 }

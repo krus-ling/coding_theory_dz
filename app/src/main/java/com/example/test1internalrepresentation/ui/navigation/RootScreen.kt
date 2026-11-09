@@ -19,9 +19,12 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.test1internalrepresentation.core.ui.util.AdaptiveContainer
 import com.example.test1internalrepresentation.core.ui.util.edgeSwipeBack
 import com.example.test1internalrepresentation.feature.archiver.ui.Lab2Screen
+import com.example.test1internalrepresentation.feature.barcodes.ui.BarcodesScreen
+import com.example.test1internalrepresentation.feature.channel_coding.ui.ChannelCodingScreen
 import com.example.test1internalrepresentation.feature.coding.ui.CodingViewModel
 import com.example.test1internalrepresentation.feature.coding.ui.InputScreen
 import com.example.test1internalrepresentation.feature.coding.ui.ResultsScreen
+import com.example.test1internalrepresentation.feature.crypto.ui.CryptoScreen
 import com.example.test1internalrepresentation.feature.representation.ui.RepresentationScreen
 import com.example.test1internalrepresentation.ui.home.HomeScreen
 
@@ -120,6 +123,24 @@ fun RootScreen() {
 
                 entry<Screen.Lab2Compressor> {
                     Lab2Screen(
+                        onBackClick = { navigateBack() }
+                    )
+                }
+
+                entry<Screen.ChannelCoding> {
+                    ChannelCodingScreen(
+                        onBackClick = { navigateBack() }
+                    )
+                }
+
+                entry<Screen.CryptoPrng> {
+                    CryptoScreen(
+                        onBackClick = { navigateBack() }
+                    )
+                }
+
+                entry<Screen.Barcodes> {
+                    BarcodesScreen(
                         onBackClick = { navigateBack() }
                     )
                 }

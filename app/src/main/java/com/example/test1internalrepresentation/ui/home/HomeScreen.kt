@@ -27,9 +27,13 @@ import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -101,7 +105,7 @@ fun HomeScreen(
 
             item {
                 Text(
-                    text = "Доступные модули",
+                    text = "Доступные лабораторные работы",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -122,7 +126,7 @@ fun HomeScreen(
                 DashboardTileCard(
                     badgeText = "Лабораторная №1",
                     title = "Эффективное кодирование",
-                    subtitle = "Методы Шеннона — Фано и Хаффмана, энтропия, K_сс, K_оэ, анализ текстов (>100 символов).",
+                    subtitle = "Методы Шеннона — Фано и Хаффмана, энтропия, K_сс, K_оэ, анализ 20 вариантов и текстов (>100 символов).",
                     icon = Icons.Default.Analytics,
                     onClick = { onNavigateToScreen(Screen.Coding) }
                 )
@@ -131,10 +135,40 @@ fun HomeScreen(
             item {
                 DashboardTileCard(
                     badgeText = "Лабораторная №2",
-                    title = "Архиватор (Сжатие Хаффмана)",
-                    subtitle = "Сжатие и распаковка данных без потерь, побитовая упаковка, таблица частот в заголовке, оценка K_сж.",
+                    title = "Архиватор (Хаффман и LZW)",
+                    subtitle = "Сжатие и распаковка данных без потерь, побитовая упаковка, таблица частот, словарь LZW, оценка K_сж.",
                     icon = Icons.Default.Archive,
                     onClick = { onNavigateToScreen(Screen.Lab2Compressor) }
+                )
+            }
+
+            item {
+                DashboardTileCard(
+                    badgeText = "Лабораторная №3",
+                    title = "Помехоустойчивое кодирование",
+                    subtitle = "Групповой код (9,5), синдромное исправление, циклические коды и алгоритм Рида — Соломона в GF(256).",
+                    icon = Icons.Default.Security,
+                    onClick = { onNavigateToScreen(Screen.ChannelCoding) }
+                )
+            }
+
+            item {
+                DashboardTileCard(
+                    badgeText = "Лабораторная №4",
+                    title = "ГПСЧ и Криптография",
+                    subtitle = "Тесты NIST SP 800-22, генераторы LCG/LFSR/BBS, пошаговый AES-128 с лавинным эффектом и RSA.",
+                    icon = Icons.Default.Lock,
+                    onClick = { onNavigateToScreen(Screen.CryptoPrng) }
+                )
+            }
+
+            item {
+                DashboardTileCard(
+                    badgeText = "Практикум",
+                    title = "QR и штрих-коды (Стресс-тест RS)",
+                    subtitle = "Генерация QR-кода (уровни L, M, Q, H), EAN-13, Code 128 и интерактивный симулятор физических повреждений.",
+                    icon = Icons.Default.QrCode2,
+                    onClick = { onNavigateToScreen(Screen.Barcodes) }
                 )
             }
         }
@@ -173,14 +207,14 @@ private fun HeaderWelcomeBanner() {
 
             Column {
                 Text(
-                    text = "Интерактивный тренажер",
+                    text = "Интерактивный практикум",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Расчеты, построение кодовых деревьев и детальная пошаговая проверка.",
+                    text = "Теория информации, сжатие, помехоустойчивость и криптография.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -199,26 +233,21 @@ private fun DashboardTileCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.98f else 1.0f,
-        label = "cardScale"
-    )
+    val scale by animateFloatAsState(targetValue = if (isPressed) 0.98f else 1f, label = "scale")
 
     ElevatedCard(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .scale(scale)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        shape = RoundedCornerShape(20.dp)
+            .scale(scale),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -227,42 +256,29 @@ private fun DashboardTileCard(
             ) {
                 AssistChip(
                     onClick = onClick,
-                    label = {
-                        Text(
-                            text = badgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Code,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    },
+                    label = { Text(badgeText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall) },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-                        labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    shape = RoundedCornerShape(8.dp)
                 )
 
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(42.dp)
+                        .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = title,
@@ -271,32 +287,26 @@ private fun DashboardTileCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
-
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = "Открыть модуль",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(14.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
