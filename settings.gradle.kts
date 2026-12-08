@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Test 1 Internal Representation"
+rootProject.name = "coding_theory"
 include(":app")
 include(":core:domain")
 include(":core:ui")

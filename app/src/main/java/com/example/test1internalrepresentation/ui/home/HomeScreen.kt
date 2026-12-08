@@ -73,7 +73,7 @@ fun HomeScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Теория кодирования",
+                            text = "coding_theory",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )

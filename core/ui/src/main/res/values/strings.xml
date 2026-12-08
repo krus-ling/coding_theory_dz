@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Теория кодирования</string>
+    <string name="app_name">coding_theory</string>
     <string name="action_back">Назад</string>
     <string name="action_close">Закрыть</string>
     <string name="action_save">Сохранить</string>
